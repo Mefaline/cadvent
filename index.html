@@ -1,0 +1,1059 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Advent</title>
+<style>
+  :root {
+    --sky: #042C53;
+    --sky-2: #0C447C;
+    --gold: #FAC775;
+    --gold-dark: #BA7517;
+    --snow: #B5D4F4;
+    --text: #E6F1FB;
+    --muted: #85B7EB;
+    --card: #FFFDF8;
+    --card-text: #2C2C2A;
+    --gap: 4px;
+    --cols: 4;
+    --rows: 6;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--sky);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+    min-height: 100svh;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .sky { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  .funkel { position: absolute; display: block; animation: funkeln var(--d, 3s) ease-in-out infinite; animation-delay: var(--v, 0s); }
+  .funkel svg { width: 100%; height: 100%; display: block; }
+  @keyframes funkeln { 0%,100% { opacity: .35; transform: scale(.8); } 50% { opacity: 1; transform: scale(1); } }
+  .dot { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: var(--snow); opacity: .5; }
+  .stern-knopf {
+    position: absolute; top: clamp(20px, 4vh, 44px); right: 27%; width: 40px; height: 40px; z-index: 2;
+    border: 0; background: none; padding: 13px; margin: 0; cursor: default;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .stern-knopf svg { width: 100%; height: 100%; display: block; animation: funkeln 3.1s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .funkel, .stern-knopf svg { animation: none; } }
+  .stern-knopf:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 50%; }
+  .admin { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; line-height: 1.6; }
+  .balken { height: 10px; border-radius: 5px; background: #F1EFE8; overflow: hidden; margin: 14px 0 6px; }
+  .balken i { display: block; height: 100%; width: 0; background: var(--gold); }
+  .prozent { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; color: #888780; }
+  .mond { position: absolute; top: 10px; left: 12px; width: clamp(76px, 8vw, 130px); height: auto; z-index: 1; }
+  main {
+    position: relative; z-index: 1;
+    min-height: 100vh; min-height: 100svh;
+    display: flex; align-items: center; justify-content: center;
+    padding: clamp(74px, 9vh, 120px) 10px clamp(74px, 9vh, 120px);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    gap: var(--gap);
+    width: min(100%, calc((100vh - 2 * clamp(74px, 9vh, 120px) - (var(--rows) - 1) * var(--gap)) * var(--cols) / var(--rows)));
+    width: min(100%, calc((100svh - 2 * clamp(74px, 9vh, 120px) - (var(--rows) - 1) * var(--gap)) * var(--cols) / var(--rows)));
+    max-width: clamp(1500px, 62vw, 2400px);
+  }
+  @media (min-width: 640px) and (min-aspect-ratio: 1/1) { :root { --cols: 6; --rows: 4; --gap: 10px; } }
+  @media (min-width: 1000px) and (min-aspect-ratio: 3/2) { :root { --cols: 8; --rows: 3; --gap: 12px; } }
+  .door {
+    appearance: none; border: 0; background: none; padding: 0; margin: 0;
+    aspect-ratio: 1; cursor: pointer; display: block; width: 100%;
+    transition: transform .15s ease;
+  }
+  .door svg { width: 100%; height: 100%; display: block; overflow: visible; transform: scale(1.08); }
+  .door:hover { transform: translateY(-2px); }
+  .door:active { transform: scale(.96); }
+  .door:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 12px; }
+  .door.wackel { animation: wackel .4s ease; }
+  @keyframes wackel { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-7deg); } 75% { transform: rotate(7deg); } }
+  .door.heute svg { animation: atmen 2.4s ease-in-out infinite; }
+  @keyframes atmen { 0%,100% { transform: scale(1.08); } 50% { transform: scale(1.12); } }
+  @media (prefers-reduced-motion: reduce) { .door.heute svg, .door.wackel { animation: none; } }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 20px);
+    background: var(--card); color: var(--card-text);
+    padding: 10px 16px; border-radius: 12px; font-size: 15px;
+    opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+    z-index: 20; max-width: calc(100% - 32px); text-align: center;
+  }
+  .toast.zeigen { opacity: 1; transform: translate(-50%, 0); }
+
+  .fenster {
+    position: fixed; inset: 0; z-index: 30;
+    background: rgba(4, 20, 40, .72);
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+    opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .fenster.offen { opacity: 1; pointer-events: auto; }
+  .karte {
+    background: var(--card); color: var(--card-text);
+    width: min(100%, 420px); max-height: calc(100% - 32px); overflow-y: auto;
+    border-radius: 18px; padding: 18px 22px 24px; position: relative;
+    border: 2px solid var(--gold);
+    transform: translateY(12px) scale(.98); transition: transform .2s;
+  }
+  .fenster.offen .karte { transform: none; }
+  .karte .tag { font-size: 13px; color: var(--gold-dark); margin: 4px 0 12px; padding-right: 44px; }
+  .karte .inhalt { font-size: 16px; line-height: 1.6; }
+  .karte .inhalt p { margin: 0 0 12px; }
+  .karte .inhalt p:last-child { margin-bottom: 0; }
+  .platzhalter { color: #5F5E5A; }
+  .gadse-bild { display: block; width: 150px; max-width: 60%; height: auto; margin: 0 auto 14px; }
+  .karte .inhalt p.gadse-hinweis { margin-top: 14px; padding: 10px 12px; border: 1.5px dashed var(--gold); border-radius: 10px;
+    background: #FAEEDA; color: #633806; font-size: 15px; line-height: 1.5; }
+  .codewort { display: inline-block; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px;
+    background: #FAEEDA; color: #633806; padding: 2px 8px; border-radius: 6px; }
+  .karte .label { font-size: 13px; color: #888780; margin: 0 0 6px; }
+  .drop { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; color: #888780; margin: 0 0 8px; }
+  .item { position: relative; border: 2px solid; border-radius: 12px; padding: 14px 16px 16px; }
+  .item.gewoehnlich { border-color: #B4B2A9; background: #F1EFE8; }
+  .item.episch { border-color: #7F77DD; background: #EEEDFE; color: #26215C; }
+  .item svg { display: block; width: 110px; height: auto; margin: 0 auto 8px; }
+  .item .name { font-size: 18px; font-weight: 600; text-align: center; margin: 0; }
+  .item .stufe { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; text-align: center; margin: 2px 0 12px; }
+  .item.gewoehnlich .stufe { color: #5F5E5A; }
+  .item.episch .stufe { color: #534AB7; }
+  .item .effekt { font-size: 15px; line-height: 1.5; margin: 0; }
+  .item .flavor { font-size: 14px; font-style: italic; line-height: 1.5; margin: 12px 0 0; padding-top: 10px; border-top: 1px solid; }
+  .item.gewoehnlich .flavor { border-color: #D3D1C7; color: #5F5E5A; }
+  .item.episch .flavor { border-color: #AFA9EC; color: #534AB7; }
+  .frage { margin: 0 0 12px; }
+  .antworten { display: flex; flex-direction: column; gap: 8px; }
+  .antworten button { text-align: left; font: inherit; font-size: 15px; padding: 10px 12px; border-radius: 10px;
+    border: 1.5px solid #D3D1C7; background: #fff; color: #2C2C2A; cursor: pointer; }
+  .antworten button.richtig { border-color: #3B6D11; background: #EAF3DE; color: #27500A; }
+  .antworten button.falsch { background: #F1EFE8; color: #888780; }
+  .rueckmeldung { font-size: 15px; line-height: 1.5; margin: 12px 0 0; min-height: 22px; }
+  .duell-karte { border: 2px solid var(--gold); border-radius: 12px; padding: 12px; background: #FAEEDA; }
+  .duell-karte svg { display: block; width: 96px; height: auto; margin: 0 auto 4px; }
+  .duell-karte .dname { font-size: 18px; font-weight: 600; text-align: center; margin: 0; }
+  .duell-karte .dfell { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; text-align: center; color: #854F0B; margin: 2px 0 10px; }
+  .wert { display: grid; grid-template-columns: 112px 1fr 46px; align-items: center; gap: 6px; font-size: 14px; margin: 5px 0; }
+  .wert .balken { margin: 0; height: 8px; background: #fff; }
+  .wert .balken i { background: #EF9F27; }
+  .wert .balken i.drueber { background: #D85A30; }
+  .wert .zahl { font-family: ui-monospace, Menlo, Consolas, monospace; text-align: right; font-size: 13px; }
+  .duell-karte .faehig { font-size: 14px; line-height: 1.5; margin: 10px 0 0; }
+  .duell-karte .dflavor { font-size: 14px; font-style: italic; color: #854F0B; margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--gold); }
+  .vs { text-align: center; font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 700; color: #D85A30; margin: 10px 0; }
+  .fazit { text-align: center; margin: 14px 0 0; }
+  .captcha { border: 1px solid #D3D1C7; border-radius: 6px; overflow: hidden; background: #fff; }
+  .captcha-kopf { background: #378ADD; color: #fff; padding: 12px 14px; }
+  .captcha-kopf small { display: block; font-size: 13px; opacity: .92; }
+  .captcha-kopf b { font-size: 20px; font-weight: 600; }
+  .captcha-raster { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; }
+  .captcha-raster button { position: relative; padding: 0; border: 0; aspect-ratio: 1; cursor: pointer; transition: transform .12s; }
+  .captcha-raster button svg { width: 100%; height: 100%; display: block; }
+  .captcha-raster button.gewaehlt { transform: scale(.86); }
+  .captcha-raster button.gewaehlt::after { content: "✓"; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px;
+    border-radius: 50%; background: #378ADD; color: #fff; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+  .captcha-fuss { display: flex; justify-content: flex-end; padding: 8px; border-top: 1px solid #D3D1C7; }
+  .captcha-fuss button { background: #378ADD; color: #fff; border: 0; border-radius: 4px; padding: 9px 20px; font: inherit; font-size: 14px; cursor: pointer; }
+  .stempel { position: absolute; top: 18px; right: 10px; transform: rotate(-14deg);
+    font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; font-weight: 700; letter-spacing: 2px;
+    color: #888780; border: 2.5px solid #888780; border-radius: 6px; padding: 2px 8px; opacity: .85; }
+  .stempel.gefunden { color: #3B6D11; border-color: #3B6D11; }
+  .stempel.hoch { top: 15px; }
+
+  /* ===== Quest (Türchen 3) ===== */
+  .quest { position: relative; border: 2px solid var(--gold-dark); border-radius: 12px; background: #FAEEDA;
+    padding: 14px 16px 16px; color: #412402; }
+  .quest svg { display: block; width: 120px; height: auto; margin: 0 auto 6px; }
+  .karte .inhalt .quest p.q-titel { font-size: 18px; font-weight: 600; text-align: center; margin: 0; }
+  .karte .inhalt .quest p.q-art { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; color: #854F0B; text-align: center; margin: 2px 0 12px; }
+  .karte .inhalt .quest p.q-ziel { font-size: 15px; line-height: 1.5; margin: 0 0 8px; }
+  .q-effekte { list-style: none; margin: 0; padding: 0; }
+  .q-effekte li { position: relative; padding-left: 18px; font-size: 15px; line-height: 1.5; margin: 6px 0; }
+  .q-effekte li::before { content: ""; position: absolute; left: 0; top: .55em; width: 8px; height: 8px; border-radius: 50%; background: var(--gold-dark); }
+  .karte .inhalt .quest p.q-belohnung { font-size: 15px; line-height: 1.5; margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--gold); }
+  .karte .inhalt p.q-ok { color: #3B6D11; font-weight: 600; text-align: center; margin: 14px 0 0; }
+  .stempel.neu { animation: stempeln .35s ease both; }
+  @keyframes stempeln { from { opacity: 0; transform: rotate(-14deg) scale(1.6); } to { opacity: .85; transform: rotate(-14deg) scale(1); } }
+
+  /* ===== Fund mit Relikt (Türchen 17) ===== */
+  .fund-knopf { display: block; width: 100%; text-align: left; font: inherit; font-size: 15px; padding: 10px 12px; margin-top: 14px;
+    border-radius: 10px; border: 1.5px solid #D3D1C7; background: #fff; color: #2C2C2A; cursor: pointer; }
+  .fund-knopf:focus-visible, .lf-opt:focus-visible, .lf-wahl:focus-visible { outline: 2px solid var(--gold-dark); outline-offset: 2px; }
+  .relikt { margin-top: 14px; border: 2px solid var(--gold-dark); border-radius: 12px; background: #FAEEDA;
+    padding: 14px 16px 16px; color: #412402; text-align: center; animation: rein .4s ease; }
+  .r-kreis { width: 92px; height: 92px; margin: 0 auto 8px; border-radius: 50%; background: var(--card);
+    border: 3px solid var(--gold); outline: 2px solid var(--gold-dark); display: flex; align-items: center; justify-content: center; }
+  .r-kreis svg { width: 76px; height: 76px; }
+  .karte .inhalt .relikt p.r-titel { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; color: #854F0B; margin: 0 0 10px; }
+  .karte .inhalt .relikt p.r-name { font-size: 18px; font-weight: 600; margin: 0; }
+  .karte .inhalt .relikt p.r-stufe { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; color: #854F0B; margin: 2px 0 12px; }
+  .karte .inhalt .relikt p.r-effekt { font-size: 15px; line-height: 1.5; text-align: left; margin: 0; }
+  .karte .inhalt .relikt p.r-flavor { font-size: 14px; font-style: italic; color: #854F0B; text-align: left; line-height: 1.5;
+    margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--gold); }
+
+  /* ===== Lagerfeuer (Türchen 19) ===== */
+  .karte .inhalt p.lf-relikt { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: #854F0B; margin: 0 0 6px; }
+  .r-mini { width: 30px; height: 30px; flex: none; border-radius: 50%; background: var(--card); border: 2px solid var(--gold);
+    display: flex; align-items: center; justify-content: center; }
+  .r-mini svg { width: 24px; height: 24px; }
+  .lf-bild { display: block; width: 100%; max-width: 250px; height: auto; margin: 0 auto; }
+  .karte .inhalt p.lf-intro { text-align: center; margin: 8px 0 14px; }
+  .lf-optionen { display: flex; justify-content: space-between; gap: 4px; }
+  .lf-opt { appearance: none; border: 0; background: none; margin: 0; padding: 4px 0; font: inherit; color: #444441;
+    flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; border-radius: 12px; }
+  .lf-kreis { width: 64px; height: 64px; border-radius: 50%; border: 2px solid transparent;
+    display: flex; align-items: center; justify-content: center; transition: transform .15s; }
+  .lf-kreis svg { width: 30px; height: 30px; }
+  .lf-opt:hover .lf-kreis { transform: translateY(-2px); }
+  .lf-opt.an .lf-kreis { transform: scale(1.06); }
+  .lf-name { font-size: 14px; font-weight: 600; }
+  .lf-info { font-size: 12px; line-height: 1.3; color: #888780; text-align: center; }
+  .lf-opt.an .lf-name { color: #2C2C2A; text-decoration: underline; text-decoration-color: var(--gold);
+    text-decoration-thickness: 3px; text-underline-offset: 4px; }
+  .lf-ausruhen .lf-kreis { background: #EEEDFE; color: #7F77DD; }
+  .lf-ausruhen.an .lf-kreis { border-color: #AFA9EC; }
+  .lf-schmieden .lf-kreis { background: #FAEEDA; color: var(--gold-dark); }
+  .lf-schmieden.an .lf-kreis { border-color: var(--gold); }
+  .lf-graben .lf-kreis { background: #E6F1FB; color: #378ADD; }
+  .lf-graben.an .lf-kreis { border-color: #B5D4F4; }
+  .lf-zzz { display: inline-flex; align-items: flex-end; gap: 1px; font-weight: 600; line-height: 1; height: 30px; }
+  .lf-zzz b:nth-child(1) { font-size: 13px; }
+  .lf-zzz b:nth-child(2) { font-size: 18px; margin-bottom: 6px; }
+  .lf-zzz b:nth-child(3) { font-size: 23px; margin-bottom: 12px; }
+  .lf-ergebnis { margin-top: 16px; font-size: 15px; }
+  .karte .inhalt p.lf-mitte { text-align: center; }
+  .lf-schmiede { padding-left: 10px; }
+  .lf-wahl { appearance: none; border: 0; background: none; padding: 0; margin: 0 auto; font: inherit;
+    display: block; width: 150px; cursor: pointer; border-radius: 12px; transition: transform .15s; }
+  .lf-wahl:hover { transform: translateY(-3px); }
+  .lf-upgrade { display: grid; grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr); align-items: center; gap: 6px; }
+  .lf-pfeil { color: var(--gold-dark); font-size: 20px; text-align: center; }
+  .karte .inhalt p.lf-verbessert { text-align: center; font-weight: 600; color: #3B6D11; margin: 12px 0 0; }
+  .lf-neu { animation: rein .35s ease; }
+  @keyframes rein { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+  .sts { position: relative; background: #378ADD; border: 3px solid #0C447C; border-radius: 12px; padding: 8px 7px 7px;
+    height: 228px; display: flex; flex-direction: column; text-align: center; line-height: 1.4; }
+  .sts-kosten { position: absolute; top: -11px; left: -11px; width: 32px; height: 32px; border-radius: 50%; z-index: 2;
+    background: #185FA5; border: 2.5px solid var(--gold); color: #fff; font-size: 17px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center; }
+  .sts-name { background: var(--gold-dark); border: 1.5px solid #633806; color: #FFF3D9; font-size: 13px; font-weight: 600;
+    padding: 3px 0; margin: 0 -12px; position: relative; z-index: 1;
+    clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%); }
+  .sts-name.plus { color: #C0DD97; }
+  .sts-bild { background: #B5D4F4; border: 2px solid #0C447C; border-radius: 4px; height: 74px; margin-top: -4px;
+    display: flex; align-items: center; justify-content: center; gap: 4px; }
+  .sts-orb { width: 34px; height: 34px; border-radius: 50%; background: #F4C0D1; border: 2.5px solid #D4537E; color: #993556;
+    display: inline-flex; align-items: center; justify-content: center; }
+  .sts-orb svg { width: 18px; height: 18px; }
+  .sts-typ { align-self: center; background: #D3D1C7; color: #2C2C2A; font-size: 11px; border-radius: 4px; padding: 0 8px;
+    margin-top: -8px; border: 1px solid #0C447C; position: relative; }
+  .sts-text { flex: 1; background: #2C2C2A; border-radius: 6px; margin-top: 5px; padding: 6px; color: #F1EFE8; font-size: 12px;
+    display: flex; align-items: center; justify-content: center; }
+  .sts .gruen { color: #97C459; }
+  .sts .gold { color: var(--gold); }
+  @media (prefers-reduced-motion: reduce) { .lf-neu, .relikt, .stempel.neu { animation: none; } }
+
+  .spotify { display: block; width: 100%; height: 152px; border: 0; border-radius: 12px; margin-top: 16px; background: #F1EFE8; }
+  .karte .link { font-size: 13px; margin-top: 8px; text-align: right; }
+  .karte .link a { color: var(--gold-dark); }
+  .zu {
+    position: absolute; top: 10px; right: 10px;
+    width: 40px; height: 40px; border-radius: 50%;
+    border: 0; background: #F1EFE8; color: #444441;
+    font-size: 22px; line-height: 1; cursor: pointer;
+  }
+  .zu:focus-visible { outline: 2px solid var(--gold-dark); outline-offset: 2px; }
+
+  .test {
+    position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%);
+    z-index: 10; display: flex; gap: 8px; align-items: center;
+    background: rgba(12, 68, 124, .9); border: 1px dashed var(--gold);
+    padding: 6px 10px; border-radius: 10px; font-size: 13px; color: var(--text);
+    white-space: nowrap;
+  }
+  .test select, .test button {
+    font: inherit; font-size: 13px; padding: 4px 6px; border-radius: 6px;
+    border: 1px solid var(--muted); background: var(--sky); color: var(--text);
+  }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<h1 class="sr-only">Adventskalender</h1>
+
+<div class="sky" id="sky" aria-hidden="true"></div>
+
+<svg class="mond" viewBox="0 0 72 52" aria-hidden="true">
+  <path d="M30 3a22 22 0 1 0 15 33A18 18 0 0 1 30 3z" fill="#FAEEDA"/>
+  <path d="M64 30 l1.2 3 l3 1.2 l-3 1.2 l-1.2 3 l-1.2 -3 l-3 -1.2 l3 -1.2z" fill="#FAC775"/>
+  <path d="M56 44 l.8 2 l2 .8 l-2 .8 l-.8 2 l-.8 -2 l-2 -.8 l2 -.8z" fill="#FAC775" opacity=".8"/>
+  <circle cx="6" cy="40" r="1.2" fill="#FAC775" opacity=".7"/>
+</svg>
+<button class="stern-knopf" id="stern" type="button" aria-label="Stern">
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 1 l2.6 8.4 l8.4 2.6 l-8.4 2.6 l-2.6 8.4 l-2.6 -8.4 l-8.4 -2.6 l8.4 -2.6z" fill="#FAC775"/>
+  </svg>
+</button>
+
+<main>
+  <div class="grid" id="grid"></div>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="fenster" id="fenster" aria-hidden="true">
+  <div class="karte" role="dialog" aria-modal="true" aria-labelledby="k-tag">
+    <button class="zu" id="zu" aria-label="Schließen">&times;</button>
+    <p class="tag" id="k-tag"></p>
+    <div class="inhalt" id="k-inhalt"></div>
+  </div>
+</div>
+
+<script>
+/* Alles in einer eigenen Kapsel, damit man nicht über die Browser-Konsole spicken kann */
+(() => {
+/* ===== Einstellungen ===== */
+const JAHR = 2026;
+const TESTMODUS = true;   /* vor dem Hochladen auf false stellen */
+
+/* Gemischte Reihenfolge der Türchen (bleibt immer gleich) */
+const REIHENFOLGE = [7,19,2,13,22,5,10,16,1,24,8,14,20,3,11,17,6,23,12,4,18,9,15,21];
+
+/* Inhalte der Türchen, verschlüsselt */
+const DATEN = {
+  "1": "HEMQChXgjROh2AUBVElMAAIZEFFf4PNUq9lBAQQWGhEUQTCw2bDUWafZQQ0FEU4RDg9EMAqm0katxRVKVjYNHA4CD1MAsZdcq8VBDRtFLRwGFUQGC6aXRqPFFQFWBAxYRxYFAEWy1kKx3gQWAktMWEUCCxcA4I0Tgd8ICB9FLRwCBBcWRYTFWKfEQxk=",
+  "2": "HEMQChXgjRCx2A8DVElMBxcOEBoDu5UI4INSJh0uPA1WWC87D4qGULjtByY8UztWS0MQFh22lQjg8wgBViQAABAOFgdFo8JU4tMIAQUAAFQ0DgoUX+L/V7fDBEVWMAAQRwgHG0W10lsBKEEKGQYGWEcWDRZFsdJasJcIBx5FAx0ECUQUAKTFV7fDQQwXBwtYRwAIAEWmwhKl0hIFERFOHAYSEF9FptZBsZcFEVYrBxELEkQ1F6fBV7DDQQ8TCwAHE09GDg==",
+  "3": "HEMQChXgjRGzwgQXAkdCVgwOFBVH+JV9p8IERCcQCwcTQEZfR7beR6fbQ15ULgEaHQQWBwSg0l2mlU1GFxcaVl1DLxwKsppit9ISEFan2VRUQTcDDKfbVrCVTUYMDAsYRVtGMQyxl0m3xUE+AwIPFgJBAAYXod9bo9sVARhLTFhFBAIVAKnDVuCNOkYyAAwBAQdEEg623kX4lyoKHwBAVDcTC1M2rdlU4lXp9kenzjUSEgASEKfFHeCbQzcGAAcXDwQWAxCs3Efi0AQCAwsKEQlbRBcAq9lW4uQCDAMJGhEVT0ZfR4bSWqyXIBYbRRsZRwwNEA34lxjzh6PEJREPGgMHAQARq9BYp94VSlRJTCQGExAKSIDYXbfEW0Q8EAIdBkENABHi01Kg0ghKVk5fRKXBNwMEASgd4OpNRhQAAhsPDxEdAuCNEYnZCAFMRT0XDwAAFgvi2lqs3gwNExcaWEdKVbHFpdJep94PFxcIC1QiEw0dC6fFRqzQQ0hUDgAbFwdGSUeTwlaxw0EFGAsLHAoEClFJ4MRHp9oRARpHVFYmLyM2K436fof5Q0hUBAATAg8LHgin2RH4lTARExYaVAYPAxYLrdpep9lARDEXGwQXBEQFCq7bQLZ0xQoSDAlOR1JLQEWRx1qn2wQWWEcT",
+  "4": "HEMQChXgjRarwwQJVElMBxMUAhZH+JVTp8AOAR4LAh0ECUZfR6DeWKaVW0YCFgYdFRVGX0exw1GvxwQIVF9MMDUkJzgshZUY4NkACRNHVFYhEw0ABqqXU6fAABcVDQsaAhJEJ0iR312ww0NIVAAIEgIKEFFf4JwB4uQVHRoAQFQsDgkeEeLaXbaXAgVYRVpESVFUQ0WJ1kC40g8MFwQcEQlBAwEEtt5H4tMAHgNLTFhFBwgSE63FFviVJQ0EAAUARwARAEWm0kbi4AAXFQ0DFRQCDBoLp5kUjtYFHVYQABBHJQ0dDOLAVbDSD0QFBgYaAg0IFhfslRjgxBUBGxULGDQVDR9H+JVcrdQJRgs=",
+  "5": "HEMQChXgjRe13hIXEwtMWEUDDR8B4I0XtNITBgQADRwCE0ZfR7bSTbaVW0Y9BBoOAg8KEhan2RWq1gMBGEULHQkEClMkoNNHt9QKSFYBCwZHEgtTAKvZT6vQABYCDAlUDhIQUxKr0hWn3g9EGwAABwQJCBoGqtJH4vEIChEAHBUFBRYGBqmZFYfeDwFWEwsGBRMBEA2nxVyx1AkBVi4PAB0ERB6mfsRGttJBBRoWAVQCCAoWC+L5VLHSDwUUARwBBApEEgel0len2UBGCw==",
+  "6": "HEMQChXgjRSl1gUXE0dCVgUICBdH+JVFtt4EAhMJTFhFFQELEeCNFJXWExcCRQoBRwUNFhanxBaI1gkWVgccFRFeRDQEpsRT4sAAFlYLBxFHAxYSE+LCWKaXEhATDRpUAwAeBkvgmxSq3g8TEwwdVl1DIxIBsdIWqtYVRBIMHFQTEwsHH6bSW+LAABdWDABUAwQKUza23lOk0g1EEQACEQAVXlMrq9RetpcLARIAHFQ0FQEBC+LeRbaXDxEERQsdCUE3BwCw2Rjgyg==",
+  "7": "HEMQChXgjRWx2A8DVElMBxcOEBoDu5UN4IUqMjsQKxMxLh08DrrPT/LPJCI4KD1WS0MQFh22lQ3g8xREHgQdAEcFDRYWp8QXiNYJFlYWAVQRCAEfRa90gaXbCAceRQkRCgAHGxHul0CjxEECtdkcVAoIBxtFt9laAQEGCB8GBlQUAgwaAKyZFb8=",
+  "8": "HEMQChXgjRqx2A8DVElMBxcOEBoDu5UC4IEXAEYiNhYgFRUkA4j2TLCAGBYBIBZWS0MQFh22lQLg8Q0LBAAAFwJBDBIR4tBdsdYGEFpFGR0VQRccCa7SVuLCDxcTFwtUKwgBERa20lbi3g9EEgAAVCYTCVMLp99Vp9lPRDMMABEVQQAWF+LEW6p01woFEQsaRywLHgCsw13i2gQNGAAdVC0ADAEAsZkavw==",
+  "9": "HEMQChXgjRuzwggeVElMEhUAAxZH+JVuq9JBCxARThwGAwEdRbXeS+LCDxdWV15GUUEDFhan31ysiEExBAkPAQUESFMyrdRRp9kEChIAAFhHAAgfALGXQwETCQgCS0xYRQAKBxKtxU2n2UNeLT5MTUVNRjgLo8dJ4tMAChMHCxpJQSEARbXWS6fZQQkTDRxaRU0CEgmx0mTu7ENVQEdCVjUIBxsRq9AY4oZXRDsEAlpHJQ0WFqfEGZPCCB5WDB0ARxIUHAux2Eun00EGD0UpGwgGCBZFidZVp9kFAQRLTFgTExEWOO7sG/aFQ0hUIQcRRyAKBxKtxU3i1hQCVgQCGAISSlMrt8UZrN4CDAJFDwEBQQAaALHSGYTFAAMTS0xYAQAIAACfm2Lg8AQCtdkGGBNBChoA4tBcrMIGRlpHKxkIFQ0cC6PbGanYExYTDhpaRywFBw2n2li23hIHHl9ORVFPRl8Do9tKp+o8GQ==",
+  "10": "HEMQChXgjRNDrdkGRlpHHQQIFQ0VHOCNEwWn9RNXPxcFEgAjNwousdxndoXTKAZUSUwAAhkQUV/g8UNRrNwTAR8GBlkzEw0DSeLTVFms0kE0GgQXGA4SEF9FmMJXUa7bEgIDCwpYRxILFQqwwxFGp8UNDRMHGlpFHA==",
+  "11": "HEMQChXgjRNCrdkGRlpHHQQIFQ0VHOCNEwW7+hJdTiIdNT8KMCUD+vJXdoeBBAlUSUwAAhkQUV/g5FRdoMQVAQQOArfDEwEdAeyVTA==",
+  "12": "HEMQChXgjRNVo9MSAVRJTBYODQBRX+DEUlqu1gdGWkcaER8VRklHhdZVQaeXDKfKAQtYRyYFFxanl1xHscRBCBMMChEVQQwWELbSEUWn3hUBBBYNHAsAAhYL7JVM",
+  "13": "HEMQChXgjRNArdkGRlpHHQQIFQ0VHOCNEwSKgQgGBAo6NgotUAcOr4RId6nhMwNUSUwAAhkQUV/g/F5duNITEFpFCgFHBgUdH+LZUFvulxQKEkUPGAsEF1MSo8URVqvZBApWKAEZAg8QUwmj2VYTr9YNRAQQBh0AQQ0eRYnYQVXslRw=",
+  "14": "HEMQChXgjRNHrdkGRlpHHQQIFQ0VHOCNEwaAhSITPFw4HQIWCT0G9MZ1f5bkUi1USUwAAhkQUV/g83Rm4vUAChEAHFQDBBdTL6PfQ1GxmUE0GRILBgIFRBEc4s5eQeyVHA==",
+  "15": "HEMQChXgjRNRt9INCFRJTB8GExAWC+CNak7g2QAJE0dUVisAAApH7pVXUK7bQ15UIgK32wIPAA6jw0tQ7pcVFh8GARgIE0ZfR6nWRU+nlVtGGgQKDUVNRgQAsMNUF/jsOkYspsocCQRGX1XuhAFo7uxDIhoQCBJFTVVBOO7sE3+j0AUQBAwLFkVNUS5JmZVyXaPYEkkwBAUACBNGX1Ty6h1u4OEEFhAXCwcUBAobAKvDExnzhzw5WkcIFQIJDRRH+JViVqrZABYVDQUbCRsBARHgmxNTo9IJDRExCwwTQ15RNqHfX1Sw1AkQVgwDVCUEEAdFsdgRWaPCFUhWAQ8HFEEFHwmnl3xQrMQCDBMLTh0KQTYSEK+XVVCslzIQFxEbB0eD5O0So9RZ10IrQQEEDQ8YEwQKXUfulVdZo8EOFlRfTCcODwMHRbfaEQbi4gkWVgsPFw9BDRsXp9kReKfZEgceAABaRyUNFkWu3lRSp9lBChMHCxoGD0pRGO7ME1uj2gRGTEcqHQkIRl9HpNJdWeCNQxcVDRkVFRtJBACrdK4X7pUKBQIfC1ZdQwAaC6uVHRe10hMQE0dULzxDPrDBqtlUF+6FWEhFVTNYPEMiHxCk0RMZ9OpNP1QvDxMDFRYaAKCVHQTw6k0/VCYGFQgSSTUEqcNeR+CbUFQrSTVWMQQWFRenxEJQrN8EDQJHQkVXPDlfR6TWVF2r0ENeVC4LGAsEFgcArtJBWrDDQ0hUAw8RDwgDJwC6wxMP4OEEFgUGBgMODwAWEeLeXxWm0g9EPQACGAITSFMWod9d9mbRFUQTDABYRxYNAQHi0lhbpdISFBMXHABJQSoWB6fZRlyw3BQKEV9ONQUEChcAscRUW+LBBBYGBB0HE09GX0ek21BDrcVDXlQzCwYBEwEAFqfZWVCrw0FVRkpfRElBJREArNNURrHSD0RGSl9ESUEwAQSl3kJWqplDGStJTBIGGw0HR/iVZFun2RUXFQ0HEQMECl1FgNJYUafEQQAfAE4WAhIQFgvi8FBRsdIPSlQY",
+  "16": "HEMQChXgjRNFrdkGRlpHHQQIFQ0VHOCNEwajhFEsGQ4LLhY0HkQLl+dXe6r1VCZUSUwAAhkQUV/g+1hToNJBDQURThAGEkhTEqPEEVuj2UEQAxFAVIX4wZzdTZVM",
+  "17": "HEMQChXgjRNQo9MSAVRJTBYODQBRX+DEUEO2lU1GAgAWAEVbRjQEpsRUF6rWFUQ/CwYVCxVEFwCxl2X0fsUCDBMLHVQABAMWFrHSXxni8wAXVhEbAEcmBRcWp5dfXqHfFUQaAAcQSUNIUQO32VUV+MxDDxgKHhJFW0YpEqvEUl+n2UEAEwtOPxWi2B4ArtkRW6vSBhBWCwEXD0EBBxKjxBHVQhFDSFQRBwACDUZJR5DSXV6pw0EBBA0PGBMEClJH7pVfVq/SQ15UIgK32wIPAA6jw0tSrJosBQUOC1ZLQxcHEKTSEw3g5AQIAgAAVktDARUDp9xFFfiVIAlWKQ8TAhMCFhCnxRFco9kPFwJFCgFHAAgfAOL4QUOr2A8BGEUZt8MJCBYL7JUdFaTbABIZF0xORTMNFgaqwxFbp94CDAJFABUECUQnDbfZV16x1AlKVjIHBgwVRAcXrcNLU6faT0YLGA==",
+  "18": "HEMQChXgjRNLrdkGRlpHHQQIFQ0VHOCNEwiTzjQzMxU6BwVYKBQkg8BYYLLNUFNUSUwAAhkQUV/g/F5WuNITEBNFAx0TQQAaF+LSWFak1gIMVgAHGgJBAwYRp5diWaHfBEpUGA==",
+  "19": "HEMQChXgjRNVo9AEFhAAGxEVQ0hRF6fbWFK2lVtGJAACHQwVRBIOtt5HA+LwDafKBgUHDAAQCQCsmnxYsdwERlpHBxoTEwtRX+DzRBmnxRMBHwYGBxNBARoL4vtQXqfFBwEDABxaRU1GEhCxxURRp9lDXg1HABUKBEZJR4PCQku33wQKVElMFgISBxsXp95TTKzQQ15ULQsdCwREQlXylxQZptIIChMXTjmk3QAaAqnSWE3slU1GAAocVl1DIAZFsMJZSraXBQ0VDU4VEhJKUUngw1RBtpVbRjEAAxEODxcSCKfFEXejx0wwFwJOEggNAwdF8IcDDuLWFAJWAAcaAgxEIAqk1hFdp94PAQRFORUPDUpRGO6VQlqq2ggBEgAAVl0aRh0Er9ITA+DkAgwbDAsQAg9GX0eg0kJaqsUEDRQQABNFW0YlALDVVEqx0hMBVgAHGgJBLxIXttIfG+6VFwsER1RWMKLAGwmnl1RQrNJBLxcXGhFHGxEeRZTSQ1unxBIBBAtAVktDDxIXttITA7mVDwUbAExORSMLCgOw3lRXppVNRh0KHQACD0ZJVO6VRUCylVtGMAAcAA4GDxYMtpUdG7bSGRAgChxWXUMvEguj21hKq9ITAVRJTBsVAxdRX/ObE1aw1RI0GhAdVl1TSFEKsNUTA+D8FBcVDQsYSi4WEUfulV5LoPoEDAQfDxwLQ15RLrfEUlGn20wrBAcdVktDFB8QseNUQbaVW0Y9BAAaRw8NEA22l1xcqsVBBQMWThACDEQ3AKHcEVyswwcBBAsaVBAEFhcArJkTFeDBBBYUAB0HAhMQUV/g/FBLttJBEhMXDBEUEgEBEeOVTETulQYWFwcLGkVbH1ELo9pUG/iVJhYXBwsaRU1GEQCx1FlLp94DERgCTE5FJhYSB6eXX1ih30EBHwsLGUcyBxsEts0fG+6VFwsER1RWIxREFBcBE1NKtpeD5NBFGxoDQQIaC6bSQk3i0hUTFxZPVktDDQcAr5ULQuDEFREQAExORQYBBAqn319Vq9QJRlpHDB0LBUZJR6nWRUOnhENIVBYaEQoRAR9H+JV2fITiLyAzK0xYRRIQFgiy0l1qtt4NRkxHCREBFAoXAKyVHRus1gwBVF9MMA4ERBcXq8NFXOL8ABAMAExYRQQCFQCpwxMD4PYUF1YEAhgCD0QUALHWXFSn2xUBGEUmFQYTAR1FuMJCWK/aBAoRAB0RExsQXUWR1FlXt8UTEFYJCx0UBEpRSeDRXVi02BNGTEc8EQQYBx8MrNARUaPDQQoZBgZUCQgBUxatl0L6fnT+RBcQHRMCEgEbAKyZE0S/yg==",
+  "20": "HEMQChXgjRBXo9MSAVsGARACQ0hRE63FEArg8AAABQBOEAYTAlMLq9RaROLBBBYEBBoRCU1EFwSxxBJzrdMEExkXGlZLQwccAaeVCBKJ1hMQGQMIEQsRERUDp8UQHODZAAceR1RWDhIQXUWXx0Ee4Mo=",
+  "21": "HEMQChXgjRBCrdkGRlpHHQQIFQ0VHOCNEAWBgAc8OBQiJVYCFzQup/p2cqqDEApUSUwAAhkQUV/g4FdfrJcJDRMXTkZXU1NTDqfeXFTi4w4RBAEPAAIPRBgKr9pXX+6XFgEEAQtUDgIMUxCs0FdZo9sVARhLTAk=",
+  "22": "HEMQChXgjRBRo8cVBx4ETFhFDgYWC+CNEHCrwxUBVgcLBxOiwAcMpdIeEqbWEhdWARtUDAQNHUWQ2FBdttITRBQMHQBJQ0hRCKvDRlfgjUMztcEGGAJBBR8Jp5dwW67TBBZWCAcARU1GBAqwwxAI4PAAAAUATFhFDg9RX+DhV0Cr0QgeHwAcAQkGRBYXpNheVbDSCAceS04wEkEGGha2l1dbrJcsARgWDRxJQSMSAbHSEluxw0EBGBEat8MUFxANtpkQHuDRAAgFBgZWXUMiEgmx1Foc4vAAAAUATh0UFUSw2aDSQFOu209ENAwaAAJBAQELp8JGErTSExcDBgYRCU9GDg==",
+  "23": "HEMQChXgjRBArdkGRlpHHQQIFQ0VHOCNEACm3iUsLzIAGzYbMBhSkNhKafrvNQVUSUwAAhkQUV/g/kBUp9kFExlFDwEBQQAWF+L2R0et1QAMGEUUAw4SBxsArJd6UqzZDhITF04BCQVEOwSv1UdBpZlDGQ==",
+  "24": "HEMQChXgjRBdttIMRlpHHQASBwFRX+DSQl2x1AlGWkcMHQsFRklHocVdXbHEAAoCR0JWCQAJFkf4lXFGrd4SFxcLGlQDBBZTMqvSVlGw1QQIEwcbGgBDSFEApNFXX7aVW0ZdVE4yFaLYGxa2dI5XqcRMIBcRC1QOD0Q3EKvEUEGw0E9EMQoCEEoqCwARp9kIFPKbQafKBwsGCQgJHhHi01tR4uYUAQURCREFBBYaC+yVHhak2wASGRdMTkUvEQFFo9xGXbSXFwsERV9GRzQMAUvi81Nao9QJRAAAHAMGDwAWCbaXV0fixAgHHkUHGkcjFgYLod8cFr8=",
+  "stern": "HEMQFh22lUlWKxcHrJlBKhMRGhEVQTIWF7HCEBxLUBM="
+};
+function tuer(n) {
+  try {
+    const k = new TextEncoder().encode("gadse·" + n + "·advent");
+    const b = Uint8Array.from(atob(DATEN[n]), c => c.charCodeAt(0));
+    for (let i = 0; i < b.length; i++) b[i] ^= k[i % k.length];
+    return JSON.parse(new TextDecoder().decode(b));
+  } catch (e) { return null; }
+}
+
+/* Pastell-Fell: [Fell, Linie] */
+const FELLE = [
+  ["#FAC775","#BA7517"], ["#F5C4B3","#D85A30"], ["#FAEEDA","#BA7517"],
+  ["#D3D1C7","#888780"], ["#F4C0D1","#D4537E"], ["#F1EFE8","#B4B2A9"]
+];
+
+/* ===== Speicher (geöffnete Türchen) ===== */
+const SPEICHER = "advent-" + JAHR + "-offen";
+function ladeOffen() {
+  try { return new Set(JSON.parse(localStorage.getItem(SPEICHER) || "[]")); }
+  catch (e) { return new Set(); }
+}
+let offen = ladeOffen();
+function merke(n) {
+  offen.add(n);
+  try { localStorage.setItem(SPEICHER, JSON.stringify([...offen])); } catch (e) {}
+}
+
+/* ===== Datum ===== */
+let testTag = null;
+function heutigerTag() {
+  if (testTag !== null) return testTag;
+  const d = new Date();
+  if (d.getFullYear() > JAHR) return 25;
+  if (d.getFullYear() < JAHR || d.getMonth() < 11) return 0;
+  return Math.min(d.getDate(), 25);
+}
+
+/* ===== Katze zeichnen ===== */
+/* zustand: "schlaeft" (zukünftig), "heute", "wach" (verfügbar), "offen" (geöffnet) */
+function katze(n, zustand) {
+  const [fell, linie] = FELLE[(n * 5) % FELLE.length];
+  const dunkel = "#2C2C2A";
+  let augen;
+  if (zustand === "schlaeft") {
+    augen = `<path d="M32 46 q6 5 12 0 M56 46 q6 5 12 0" stroke="${dunkel}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+  } else if (zustand === "offen") {
+    augen = `<path d="M32 48 q6 -6 12 0 M56 48 q6 -6 12 0" stroke="${dunkel}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+  } else {
+    augen = `<ellipse cx="38" cy="46" rx="5.5" ry="7" fill="${dunkel}"/><ellipse cx="62" cy="46" rx="5.5" ry="7" fill="${dunkel}"/>
+             <circle cx="40" cy="43.5" r="2" fill="#fff"/><circle cx="64" cy="43.5" r="2" fill="#fff"/>`;
+  }
+  const muetze = zustand === "heute"
+    ? `<path d="M30 28 L58 2 L72 24 Z" fill="#E24B4A"/><rect x="26" y="24" width="48" height="8" rx="4" fill="#fff"/><circle cx="58" cy="3" r="5" fill="#fff"/>`
+    : "";
+  const ring = zustand === "heute"
+    ? `<ellipse cx="50" cy="50" rx="39" ry="33" fill="none" stroke="#FAC775" stroke-width="2.5" stroke-dasharray="3 4"/>`
+    : "";
+  const blass = zustand === "offen" ? ` opacity="0.5"` : "";
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><g${blass}>${ring}
+    <path d="M20 36 L24 8 L42 24 Z M80 36 L76 8 L58 24 Z" fill="${fell}" stroke="${linie}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M26 15 L29 29 L37 25 Z M74 15 L71 29 L63 25 Z" fill="#ED93B1" opacity="0.7"/>
+    <ellipse cx="50" cy="50" rx="34" ry="28" fill="${fell}" stroke="${linie}" stroke-width="2"/>
+    <ellipse cx="29" cy="56" rx="5.5" ry="3.2" fill="#ED93B1" opacity="0.6"/>
+    <ellipse cx="71" cy="56" rx="5.5" ry="3.2" fill="#ED93B1" opacity="0.6"/>
+    ${augen}
+    <path d="M47 53 L53 53 L50 56.5 Z" fill="#D4537E"/>
+    <path d="M50 58 q-3 4 -6 1 M50 58 q3 4 6 1" stroke="${dunkel}" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    <path d="M27 53 q-8 -3 -15 -1 M27 57 q-8 0 -14 4 M73 53 q8 -3 15 -1 M73 57 q8 0 14 4" stroke="${linie}" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+    <path d="M24 71 q26 10 52 0" stroke="#E24B4A" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <circle cx="50" cy="85" r="13.5" fill="#FAC775" stroke="#BA7517" stroke-width="1.8"/>
+    <text x="50" y="90.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="15.5" font-weight="800" fill="#412402">${n}</text>
+    ${muetze}</g></svg>`;
+}
+
+function zustandVon(n, heute) {
+  if (n > heute) return "schlaeft";
+  if (n === heute) return "heute";
+  return offen.has(n) ? "offen" : "wach";
+}
+
+/* ===== Kalender aufbauen ===== */
+const grid = document.getElementById("grid");
+function zeichne() {
+  const heute = heutigerTag();
+  grid.innerHTML = "";
+  REIHENFOLGE.forEach(n => {
+    const z = zustandVon(n, heute);
+    const b = document.createElement("button");
+    b.className = "door" + (z === "heute" ? " heute" : "");
+    b.dataset.n = n;
+    const label = { schlaeft: "noch zu", heute: "heute", wach: "kann geöffnet werden", offen: "schon geöffnet" }[z];
+    b.setAttribute("aria-label", `Türchen ${n}, ${label}`);
+    b.innerHTML = katze(n, z);
+    b.addEventListener("click", () => tippe(n, b));
+    grid.appendChild(b);
+  });
+}
+
+/* ===== Hinweis unten ===== */
+const toast = document.getElementById("toast");
+let toastZeit;
+function hinweis(text) {
+  toast.textContent = text;
+  toast.classList.add("zeigen");
+  clearTimeout(toastZeit);
+  toastZeit = setTimeout(() => toast.classList.remove("zeigen"), 2600);
+}
+
+/* ===== Türchen antippen ===== */
+function tippe(n, knopf) {
+  const heute = heutigerTag();
+  if (n > heute) {
+    knopf.classList.remove("wackel"); void knopf.offsetWidth; knopf.classList.add("wackel");
+    hinweis(heute === 0
+      ? "Gadse sagt: noch nicht. Erst ab dem 1. Dezember."
+      : `Gadse sagt: noch nicht. Türchen ${n} schläft bis zum ${n}. Dezember.`);
+    return;
+  }
+  oeffne(n);
+}
+
+const fenster = document.getElementById("fenster");
+let letzterFokus = null;
+function zeigeFenster(tagText, html) {
+  letzterFokus = document.activeElement;
+  const tag = document.getElementById("k-tag");
+  tag.textContent = tagText;
+  tag.style.display = tagText ? "" : "none";
+  document.getElementById("k-inhalt").innerHTML = html;
+  fenster.classList.add("offen");
+  fenster.setAttribute("aria-hidden", "false");
+  document.getElementById("zu").focus();
+}
+function esc(s) {
+  return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+function inhaltVon(t) {
+  if (t.typ === "song") {
+    const id = encodeURIComponent(t.spotify);
+    return `<p>${esc(t.text)}</p>
+      <iframe class="spotify" src="https://open.spotify.com/embed/track/${id}?utm_source=generator"
+        height="152" loading="lazy" title="Spotify-Player"
+        allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
+      <p class="link"><a href="https://open.spotify.com/track/${id}" target="_blank" rel="noopener">In Spotify öffnen</a></p>`;
+  }
+  if (t.typ === "gadse") {
+    return gadseBild(t.bild) + `<p>${esc(t.text)}</p>`
+      + (t.hinweis ? `<p class="gadse-hinweis">${esc(t.hinweis)}</p>` : "")
+      + (t.fund ? `<div id="fund"><button type="button" class="fund-knopf" id="fund-knopf">${esc(t.fund.knopf)}</button></div>` : "");
+  }
+  if (t.typ === "code") return `<p>${esc(t.text)}</p><p><span class="codewort">${esc(t.code)}</span></p>`;
+  if (t.typ === "gadse-code") return `<p>${esc(t.vor)} <span class="codewort">${esc(t.code)}</span> ${esc(t.nach)}</p>`;
+  if (t.typ === "item") return `<p class="drop">Item gefunden!</p>` + itemHtml(t);
+  if (t.typ === "quiz") {
+    return `<p class="frage">${esc(t.frage)}</p>
+      <div class="antworten" id="antworten"></div><p class="rueckmeldung" id="rueckmeldung" aria-live="polite"></p>`;
+  }
+  if (t.typ === "duell") {
+    return t.karten.map(duellKarte).join(`<p class="vs">VS</p>`)
+      + `<p class="fazit"><strong>Ergebnis:</strong> ${esc(t.fazit)}</p>`;
+  }
+  if (t.typ === "captcha") {
+    return `<div class="captcha">
+        <div class="captcha-kopf"><small>${esc(t.oben)}</small>${esc(t.mitte)}<br><b>${esc(t.wort)}</b></div>
+        <div class="captcha-raster" id="captcha-raster"></div>
+        <div class="captcha-fuss"><button type="button" id="captcha-ok">Bestätigen</button></div>
+      </div><p class="rueckmeldung" id="rueckmeldung" aria-live="polite"></p>`;
+  }
+  if (t.typ === "wissen") return (t.bild ? gadseBild(t.bild) : "") + `<p class="label">Unnützes Wissen</p><p>${esc(t.text)}</p>`;
+  if (t.typ === "quest") {
+    return `<p class="drop">${esc(t.kopf)}</p>
+      <div class="quest" id="quest">
+        <svg viewBox="0 0 100 60" aria-hidden="true">
+          <rect x="8" y="10" width="84" height="40" rx="6" fill="#FFFDF8" stroke="#BA7517" stroke-width="2"/>
+          <path d="M66 10 v40" stroke="#BA7517" stroke-width="2" stroke-dasharray="3 3"/>
+          <circle cx="66" cy="10" r="5" fill="#FAEEDA"/><circle cx="66" cy="50" r="5" fill="#FAEEDA"/>
+          <path d="M30 20 v16 M30 20 l12 -3 v16" stroke="#854F0B" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <ellipse cx="27" cy="36" rx="4" ry="3" fill="#854F0B"/><ellipse cx="39" cy="33" rx="4" ry="3" fill="#854F0B"/>
+          <path d="M78 24 l1.4 3.6 l3.6 1.4 l-3.6 1.4 l-1.4 3.6 l-1.4 -3.6 l-3.6 -1.4 l3.6 -1.4z" fill="#EF9F27"/></svg>
+        <p class="q-titel">${esc(t.titel)}</p>
+        <p class="q-art">${esc(t.art)}</p>
+        <p class="q-ziel"><strong>Ziel:</strong> ${esc(t.ziel)}</p>
+        <ul class="q-effekte">${t.effekte.map(e => `<li>${esc(e)}</li>`).join("")}</ul>
+        <p class="q-belohnung"><strong>Belohnung:</strong> ${esc(t.belohnung)}</p>
+      </div>
+      <div id="quest-ende"><button type="button" class="fund-knopf" id="quest-knopf">${esc(t.knopf)}</button></div>`;
+  }
+  if (t.typ === "lagerfeuer") {
+    const option = (k, icon) => `<button type="button" class="lf-opt lf-${k}" data-w="${k}" aria-pressed="false">
+        <span class="lf-kreis">${icon}</span><span class="lf-name">${esc(t[k].name)}</span><span class="lf-info">${esc(t[k].beschreibung)}</span></button>`;
+    return `<p class="lf-relikt"><span class="r-mini">${maskeBild()}</span>${esc(t.relikt)}</p>
+      ${lagerfeuerBild()}
+      <p class="lf-intro">${esc(t.intro)}</p>
+      <div class="lf-optionen">${option("ausruhen", ICON_ZZZ)}${option("schmieden", ICON_HAMMER)}${option("graben", ICON_SCHAUFEL)}</div>
+      <div class="lf-ergebnis" id="lf-ergebnis" aria-live="polite"></div>`;
+  }
+  return "";
+}
+
+/* ===== Items ===== */
+function itemHtml(t) {
+  return `<div class="item ${t.stufe}">
+        ${t.stempel ? `<span class="stempel${t.stempelStil ? " " + t.stempelStil : ""}">${esc(t.stempel)}</span>` : ""}
+        ${itemBild(t.bild)}
+        <p class="name">${esc(t.name)}</p>
+        <p class="stufe">Seltenheit: ${t.stufe === "episch" ? "Episch" : "Gewöhnlich"}</p>
+        <p class="effekt"><strong>Effekt:</strong> ${esc(t.effekt)}</p>
+        <p class="flavor">„${esc(t.flavor)}“</p>
+      </div>`;
+}
+function itemBild(b) {
+  if (b === "handschuh" || b === "handschuh-links") {
+    const spiegel = b === "handschuh-links" ? ` transform="translate(100 0) scale(-1 1)"` : "";
+    return `<svg viewBox="0 0 100 100" aria-hidden="true"><g${spiegel}>
+    <path d="M30 86 L30 46 Q30 24 48 22 Q62 20 66 34 L68 52 L78 44 Q86 40 88 48 Q90 54 82 60 L68 74 L66 86 Z" fill="#85B7EB" stroke="#185FA5" stroke-width="2" stroke-linejoin="round"/>
+    <rect x="26" y="80" width="44" height="12" rx="4" fill="#F1EFE8" stroke="#185FA5" stroke-width="2"/>
+    <path d="M38 36 l4 6 l4 -6 M50 34 l4 6 l4 -6" stroke="#E6F1FB" stroke-width="2" fill="none" stroke-linecap="round"/></g></svg>`;
+  }
+  if (b === "tshirt") {
+    const haar = (x, y, c, r) => `<path d="M${x} ${y} q3 -4 6 0 q2 3 5 1" stroke="${c}" stroke-width="1.5" fill="none" stroke-linecap="round" transform="rotate(${r} ${x} ${y})"/>`;
+    const haare = [[29, 33, "#F1EFE8", -15], [43, 33, "#EF9F27", 14], [57, 33, "#F1EFE8", 13], [36, 46, "#B4B2A9", 12], [50, 46, "#EF9F27", 11], [29, 59, "#F1EFE8", 10], [43, 59, "#F1EFE8", 9], [57, 59, "#EF9F27", 8], [36, 72, "#F1EFE8", 7], [50, 72, "#B4B2A9", 6], [29, 85, "#EF9F27", 5], [43, 85, "#F1EFE8", 4], [57, 85, "#F1EFE8", 3], [10, 34, "#F1EFE8", 25], [77, 31, "#EF9F27", -25]].map(a => haar(...a)).join("");
+    return `<svg viewBox="6 4 100 92" aria-hidden="true">
+    <path d="M32 12 L18 18 L5 34 L17 45 L26 38 V88 H74 V38 L83 45 L95 34 L82 18 L68 12 Q60 21 50 21 Q40 21 32 12 Z" fill="#0C447C" stroke="#042C53" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M32 12 Q40 21 50 21 Q60 21 68 12" fill="none" stroke="#185FA5" stroke-width="3"/>
+    ${haare}</svg>`;
+  }
+  if (b === "katze3") {
+    const k = "#2C2C2A";
+    const id = "katze3-" + (++kopfZaehler);
+    const haar = (x, y, c, r) => `<path d="M${x} ${y} q3 -4 6 0 q2 3 5 1" stroke="${c}" stroke-width="1.4" fill="none" stroke-linecap="round" transform="rotate(${r} ${x} ${y})"/>`;
+    return `<svg viewBox="4 2 108 92" aria-hidden="true">
+    <defs><clipPath id="${id}"><ellipse cx="58" cy="56" rx="34" ry="27"/></clipPath></defs>
+    <ellipse cx="58" cy="56" rx="34" ry="27" fill="#F1EFE8"/>
+    <g clip-path="url(#${id})">
+      <path d="M18 50 Q24 30 54 28 Q50 44 40 50 Q30 54 18 62 Z" fill="#EF9F27"/>
+      <path d="M98 28 H68 Q65 36 70 42 Q76 46 84 43 Q90 41 98 47 Z" fill="${k}"/>
+    </g>
+    <ellipse cx="58" cy="56" rx="34" ry="27" fill="none" stroke="#D3D1C7" stroke-width="1.5"/>
+    ${ohren(["#EF9F27", "#BA7517"], [k, k], 0.55, 0.7)}
+    <ellipse cx="37" cy="62" rx="5" ry="3" fill="#ED93B1" opacity="0.65"/><ellipse cx="79" cy="62" rx="5" ry="3" fill="#ED93B1" opacity="0.65"/>
+    <ellipse cx="46" cy="53" rx="5" ry="6.5" fill="${k}"/><circle cx="47.8" cy="51" r="1.6" fill="#fff"/>
+    <ellipse cx="70" cy="53" rx="5" ry="6.5" fill="#97C459"/><ellipse cx="70" cy="53.5" rx="1.8" ry="5" fill="${k}"/><circle cx="71.8" cy="51" r="1.6" fill="#fff"/>
+    <path d="M55 59 L61 59 L58 62.5 Z" fill="#D4537E"/>
+    <path d="M58 65 q-3 4 -6 1 M58 65 q3 4 6 1" stroke="${k}" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    <path d="M35 59 q-8 -3 -15 -1 M35 63 q-8 0 -14 4 M81 59 q8 -3 15 -1 M81 63 q8 0 14 4" stroke="#B4B2A9" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+    ${haar(10, 30, "#EF9F27", -20)}${haar(16, 84, "#444441", 10)}${haar(92, 86, "#EF9F27", -15)}${haar(52, 8, "#B4B2A9", 0)}
+    <path d="M104 66 l1.2 3 l3 1.2 l-3 1.2 l-1.2 3 l-1.2 -3 l-3 -1.2 l3 -1.2z" fill="#FAC775"/>
+    <path d="M8 50 l1 2.4 l2.4 1 l-2.4 1 l-1 2.4 l-1 -2.4 l-2.4 -1 l2.4 -1z" fill="#FAC775"/></svg>`;
+  }
+  if (b === "croissant") {
+    const form = "M8 58 C8 34 28 16 50 16 C72 16 92 34 92 58 C84 64 74 62 66 56 C60 64 40 64 34 56 C26 62 16 64 8 58 Z";
+    return `<svg viewBox="0 0 100 80" style="width:140px" aria-hidden="true">
+    <defs><clipPath id="croissant-form"><path d="${form}"/></clipPath></defs>
+    <ellipse cx="50" cy="70" rx="36" ry="5" fill="#AFA9EC" opacity="0.6"/>
+    <g clip-path="url(#croissant-form)">
+      <rect x="0" y="0" width="100" height="80" fill="#E8922A"/>
+      <ellipse cx="50" cy="30" rx="13" ry="14" fill="#F6B24A"/>
+      <ellipse cx="33" cy="34" rx="8" ry="12" fill="#F2A23A"/><ellipse cx="67" cy="34" rx="8" ry="12" fill="#F2A23A"/>
+      <ellipse cx="18" cy="46" rx="6" ry="9" fill="#EC9A33"/><ellipse cx="82" cy="46" rx="6" ry="9" fill="#EC9A33"/>
+      <ellipse cx="6" cy="62" rx="10" ry="12" fill="#B96A17"/><ellipse cx="94" cy="62" rx="10" ry="12" fill="#B96A17"/>
+      <rect x="0" y="54" width="100" height="26" fill="#C9781C" opacity="0.55"/>
+      <path d="M25 24 Q19 42 24 62 M39 18 Q34 40 38 62 M61 18 Q66 40 62 62 M75 24 Q81 42 76 62" stroke="#9A5512" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <ellipse cx="46" cy="23" rx="7" ry="3.2" fill="#FFF3D9" opacity="0.8" transform="rotate(-12 46 23)"/>
+      <ellipse cx="31" cy="28" rx="3" ry="2" fill="#FFF3D9" opacity="0.6" transform="rotate(-30 31 28)"/>
+      <ellipse cx="66" cy="27" rx="3" ry="2" fill="#FFF3D9" opacity="0.55" transform="rotate(20 66 27)"/>
+    </g>
+    <path d="${form}" fill="none" stroke="#854F0B" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M84 10 l1.6 4.4 l4.4 1.6 l-4.4 1.6 l-1.6 4.4 l-1.6 -4.4 l-4.4 -1.6 l4.4 -1.6z" fill="#7F77DD"/>
+    <path d="M14 14 l1.2 3.2 l3.2 1.2 l-3.2 1.2 l-1.2 3.2 l-1.2 -3.2 l-3.2 -1.2 l3.2 -1.2z" fill="#7F77DD"/></svg>`;
+  }
+  return "";
+}
+
+/* ===== Gadse-Zeichnungen (Glückskatze) ===== */
+let kopfZaehler = 0;
+function ohren(links, rechts, rosaL, rosaR) {
+  return `<path d="M28 42 L32 14 L52 30 Z" fill="${links[0]}"/>
+    <path d="M28 42 L32 14 L52 30" fill="none" stroke="${links[1]}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M33 22 L36 36 L45 31 Z" fill="#ED93B1" opacity="${rosaL}"/>
+    <path d="M88 42 L84 14 L64 30 Z" fill="${rechts[0]}"/>
+    <path d="M88 42 L84 14 L64 30" fill="none" stroke="${rechts[1]}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M82 22 L79 36 L71 31 Z" fill="#ED93B1" opacity="${rosaR}"/>`;
+}
+function gadseKopf(augen, mund) {
+  const k = "#2C2C2A", l = "#B4B2A9";
+  const id = "kopf-" + (++kopfZaehler);
+  return `<defs><clipPath id="${id}"><ellipse cx="58" cy="56" rx="34" ry="27"/></clipPath></defs>
+  <ellipse cx="58" cy="56" rx="34" ry="27" fill="#F1EFE8"/>
+  <g clip-path="url(#${id})">
+    <path d="M18 50 Q24 30 54 28 Q50 44 40 50 Q30 54 18 62 Z" fill="#EF9F27"/>
+    <path d="M96 50 Q88 30 66 29 Q72 42 82 46 Z" fill="#444441"/>
+  </g>
+  <ellipse cx="58" cy="56" rx="34" ry="27" fill="none" stroke="#D3D1C7" stroke-width="1.5"/>
+  ${ohren(["#EF9F27", "#BA7517"], ["#444441", "#2C2C2A"], 0.55, 0.45)}
+  <ellipse cx="37" cy="62" rx="5" ry="3" fill="#ED93B1" opacity="0.65"/><ellipse cx="79" cy="62" rx="5" ry="3" fill="#ED93B1" opacity="0.65"/>
+  ${augen}<path d="M55 59 L61 59 L58 62.5 Z" fill="#D4537E"/>${mund}
+  <path d="M35 59 q-8 -3 -15 -1 M35 63 q-8 0 -14 4 M81 59 q8 -3 15 -1 M81 63 q8 0 14 4" stroke="${l}" stroke-width="1.3" fill="none" stroke-linecap="round"/>`;
+}
+function gadseBild(v) {
+  const k = "#2C2C2A";
+  const mund = `<path d="M58 65 q-3 4 -6 1 M58 65 q3 4 6 1" stroke="${k}" stroke-width="1.5" fill="none" stroke-linecap="round"/>`;
+  const zu = `<path d="M42 54 q6 5 12 0 M64 54 q6 5 12 0" stroke="${k}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+  const froh = `<path d="M40 54 q6 -6 12 0 M64 54 q6 -6 12 0" stroke="${k}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+  const frech = `<ellipse cx="46" cy="53" rx="5" ry="5" fill="${k}"/><ellipse cx="70" cy="53" rx="5" ry="5" fill="${k}"/>
+    <path d="M40 50 h12 M64 50 h12" stroke="#F1EFE8" stroke-width="5"/>
+    <circle cx="47.5" cy="54" r="1.4" fill="#fff"/><circle cx="71.5" cy="54" r="1.4" fill="#fff"/>`;
+  const wach = `<ellipse cx="46" cy="53" rx="5" ry="6.5" fill="${k}"/><ellipse cx="70" cy="53" rx="5" ry="6.5" fill="${k}"/>
+    <path d="M40 48 h12 M64 48 h12" stroke="#F1EFE8" stroke-width="4"/>
+    <circle cx="47.8" cy="52" r="1.6" fill="#fff"/><circle cx="71.8" cy="52" r="1.6" fill="#fff"/>`;
+  let box = "0 -4 120 124", inner = "";
+  if (v === "weise") {
+    box = "0 6 120 82";
+    inner = gadseKopf(wach, mund) + `
+      <circle cx="46" cy="53" r="9" fill="none" stroke="#444441" stroke-width="2"/>
+      <circle cx="70" cy="53" r="9" fill="none" stroke="#444441" stroke-width="2"/>
+      <path d="M55 53 h6 M37 51 l-8 -3 M79 51 l8 -3" stroke="#444441" stroke-width="2" stroke-linecap="round"/>`;
+  } else if (v === "stiefel") {
+    box = "0 -14 120 144";
+    inner = `<path d="M30 72 h56 v38 q0 8 8 10 q16 2 16 10 h-80 z" fill="#E24B4A" stroke="#A32D2D" stroke-width="2" stroke-linejoin="round"/>`
+      + gadseKopf(frech, `<path d="M58 65 q-3 3 -6 1 M58 65 q5 4 9 -1" stroke="${k}" stroke-width="1.5" fill="none" stroke-linecap="round"/>`)
+      + `<rect x="24" y="72" width="68" height="12" rx="6" fill="#fff" stroke="#D3D1C7" stroke-width="1.2"/>
+      <path d="M30 80 q-6 2 -6 8 q4 2 8 -1" fill="#F1EFE8" stroke="#B4B2A9" stroke-width="1.5"/>
+      <path d="M86 80 q6 2 6 8 q-4 2 -8 -1" fill="#F1EFE8" stroke="#B4B2A9" stroke-width="1.5"/>
+      <path d="M36 30 Q52 -4 74 -2 Q90 2 96 14 L86 26 Z" fill="#E24B4A" stroke="#A32D2D" stroke-width="1.2" stroke-linejoin="round"/>
+      <rect x="30" y="25" width="60" height="10" rx="5" fill="#fff" stroke="#D3D1C7" stroke-width="1.2"/>
+      <circle cx="97" cy="16" r="6" fill="#fff" stroke="#D3D1C7" stroke-width="1.2"/>
+      <path d="M92 64 q12 -8 14 -22 q1 -6 -3 -6" stroke="#EF9F27" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+  } else if (v === "verbrecher") {
+    box = "0 -6 120 128";
+    const latte = [0, 1, 2, 3, 4, 5, 6].map(i => `<path d="M6 ${13 + i * 12} h108" stroke="#B5D4F4" stroke-width="${i % 2 ? 0.8 : 1.4}"/>`
+      + (i % 2 ? "" : `<text x="9" y="${11 + i * 12}" font-size="5" fill="#85B7EB" font-family="ui-monospace, Menlo, monospace">${160 - i * 10}</text>`)).join("");
+    const grimmig = `<ellipse cx="46" cy="54" rx="5" ry="4.5" fill="${k}"/><ellipse cx="70" cy="54" rx="5" ry="4.5" fill="${k}"/>
+      <path d="M39 48 l13 3 M77 48 l-13 3" stroke="${k}" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="47.5" cy="53" r="1.3" fill="#fff"/><circle cx="71.5" cy="53" r="1.3" fill="#fff"/>`;
+    const schmoll = `<path d="M53 67 q5 -3 10 0" stroke="${k}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+    inner = `<rect x="4" y="-2" width="112" height="98" rx="6" fill="#E6F1FB"/>${latte}`
+      + gadseKopf(grimmig, schmoll)
+      + `<rect x="24" y="84" width="68" height="30" rx="3" fill="#2C2C2A"/>
+      <path d="M40 84 L52 70 M76 84 L64 70" stroke="#888780" stroke-width="1.5"/>
+      <text x="58" y="97" text-anchor="middle" font-size="9" font-weight="700" fill="#F1EFE8" font-family="ui-monospace, Menlo, monospace" letter-spacing="1">GADSE</text>
+      <text x="58" y="109" text-anchor="middle" font-size="7" fill="#FAC775" font-family="ui-monospace, Menlo, monospace">NR. 05-12</text>`;
+  } else if (v === "schlaf") {
+    box = "0 -2 120 90";
+    inner = gadseKopf(zu, mund) + `
+      <text x="92" y="22" font-size="15" font-weight="700" fill="#85B7EB" font-family="system-ui, sans-serif">z</text>
+      <text x="103" y="8" font-size="11" font-weight="700" fill="#85B7EB" font-family="system-ui, sans-serif">z</text>`;
+  } else if (v === "satt") {
+    inner = gadseKopf(froh, mund + `<path d="M63 66 q5 0 6 5 q-4 2 -7 -2 z" fill="#ED93B1" stroke="#D4537E" stroke-width="1"/>`) + `
+      <circle cx="45" cy="70" r="1.6" fill="#BA7517"/><circle cx="40" cy="66" r="1.2" fill="#BA7517"/><circle cx="74" cy="71" r="1.4" fill="#BA7517"/>
+      <ellipse cx="58" cy="108" rx="40" ry="10" fill="#fff" stroke="#D3D1C7" stroke-width="1.5"/>
+      <ellipse cx="58" cy="107" rx="28" ry="6" fill="none" stroke="#FAC775" stroke-width="1.5"/>
+      <circle cx="48" cy="106" r="1.6" fill="#BA7517"/><circle cx="62" cy="109" r="1.3" fill="#BA7517"/><circle cx="70" cy="105" r="1.5" fill="#BA7517"/>
+      <circle cx="14" cy="112" r="1.4" fill="#BA7517"/><circle cx="104" cy="110" r="1.6" fill="#BA7517"/>`;
+  }
+  return `<svg class="gadse-bild" viewBox="${box}" aria-hidden="true">${inner}</svg>`;
+}
+function oeffne(n) {
+  const t = tuer(n);
+  if (!t) return;
+  zeigeFenster(`${n}. Dezember`, inhaltVon(t));
+  if (t.typ === "quiz") starteQuiz(t);
+  if (t.typ === "captcha") starteCaptcha(t);
+  if (t.fund) starteFund(t.fund);
+  if (t.typ === "lagerfeuer") starteLagerfeuer(t);
+  if (t.typ === "quest") starteQuest(t);
+  merke(n);
+}
+
+/* ===== Quest ===== */
+function starteQuest(t) {
+  const knopf = document.getElementById("quest-knopf");
+  if (!knopf) return;
+  knopf.addEventListener("click", () => {
+    document.getElementById("quest").insertAdjacentHTML("afterbegin",
+      `<span class="stempel gefunden neu">${esc(t.stempel)}</span>`);
+    const ende = document.getElementById("quest-ende");
+    ende.innerHTML = `<p class="q-ok">${esc(t.angenommen)}</p>`;
+    ende.setAttribute("tabindex", "-1");
+    ende.focus();
+  });
+}
+
+/* ===== Relikt: Glückskatzen-Maske ===== */
+function maskeBild() {
+  const k = "#2C2C2A";
+  const id = "maske-" + (++kopfZaehler);
+  return `<svg viewBox="8 6 100 82" aria-hidden="true">
+    <defs><clipPath id="${id}"><ellipse cx="58" cy="56" rx="34" ry="27"/></clipPath></defs>
+    <path d="M25 54 Q14 54 10 64 M91 54 Q102 54 106 64" stroke="#D4537E" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <ellipse cx="58" cy="56" rx="34" ry="27" fill="#F1EFE8"/>
+    <g clip-path="url(#${id})"><path d="M18 50 Q24 30 54 28 Q50 44 40 50 Q30 54 18 62 Z" fill="#EF9F27"/><path d="M96 50 Q88 30 66 29 Q72 42 82 46 Z" fill="#444441"/></g>
+    <ellipse cx="58" cy="56" rx="34" ry="27" fill="none" stroke="#BA7517" stroke-width="2"/>
+    <path d="M28 42 L32 14 L52 30 Z" fill="#EF9F27" stroke="#BA7517" stroke-width="2" stroke-linejoin="round"/><path d="M33 22 L36 36 L45 31 Z" fill="#ED93B1" opacity=".55"/>
+    <path d="M88 42 L84 14 L64 30 Z" fill="#444441" stroke="#BA7517" stroke-width="2" stroke-linejoin="round"/><path d="M82 22 L79 36 L71 31 Z" fill="#ED93B1" opacity=".45"/>
+    <path d="M39 53 q7 -7 14 0 q-7 5 -14 0 z M63 53 q7 -7 14 0 q-7 5 -14 0 z" fill="#FFFDF8" stroke="#444441" stroke-width="1.8" stroke-linejoin="round"/>
+    <circle cx="58" cy="40" r="2.2" fill="#FAC775" stroke="#BA7517" stroke-width="1"/>
+    <ellipse cx="37" cy="63" rx="5" ry="3" fill="#ED93B1" opacity=".65"/><ellipse cx="79" cy="63" rx="5" ry="3" fill="#ED93B1" opacity=".65"/>
+    <path d="M55 59 L61 59 L58 62.5 Z" fill="#D4537E"/>
+    <path d="M58 65 q-3 4 -6 1 M58 65 q3 4 6 1" stroke="${k}" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    <path d="M35 59 q-8 -3 -15 -1 M35 63 q-8 0 -14 4 M81 59 q8 -3 15 -1 M81 63 q8 0 14 4" stroke="#B4B2A9" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>`;
+}
+function starteFund(f) {
+  const knopf = document.getElementById("fund-knopf");
+  if (!knopf) return;
+  knopf.addEventListener("click", () => {
+    const ziel = document.getElementById("fund");
+    ziel.innerHTML = `<div class="relikt">
+        <p class="r-titel">${esc(f.titel)}</p>
+        <div class="r-kreis">${maskeBild()}</div>
+        <p class="r-name">${esc(f.name)}</p>
+        <p class="r-stufe">Seltenheit: ${esc(f.stufe)}</p>
+        <p class="r-effekt"><strong>Effekt:</strong> ${esc(f.effekt)}</p>
+        <p class="r-flavor">„${esc(f.flavor)}“</p>
+      </div>`;
+    ziel.setAttribute("tabindex", "-1");
+    ziel.focus();
+  });
+}
+
+/* ===== Lagerfeuer ===== */
+const ICON_ZZZ = `<span class="lf-zzz" aria-hidden="true"><b>z</b><b>z</b><b>z</b></span>`;
+const ICON_HAMMER = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M11.414 10l-7.383 7.418a2.091 2.091 0 0 0 0 2.967a2.11 2.11 0 0 0 2.976 0l7.407 -7.385"/>
+  <path d="M18.121 15.293l2.586 -2.586a1 1 0 0 0 0 -1.414l-7.586 -7.586a1 1 0 0 0 -1.414 0l-2.586 2.586a1 1 0 0 0 0 1.414l7.586 7.586a1 1 0 0 0 1.414 0z"/></svg>`;
+const ICON_SCHAUFEL = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M17 4l3 3"/><path d="M18.5 5.5l-8 8"/>
+  <path d="M8.276 11.284l4.44 4.44a.968 .968 0 0 1 0 1.369l-2.704 2.704a4.108 4.108 0 0 1 -5.809 -5.81l2.704 -2.703a.968 .968 0 0 1 1.37 0z"/></svg>`;
+const ICON_HERZ = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.6-9.2C.9 7.9 3.1 4.5 6.6 4.5c2.1 0 3.9 1.1 5.4 3 1.5-1.9 3.3-3 5.4-3 3.5 0 5.7 3.4 4.2 6.8-2.1 4.6-9.6 9.2-9.6 9.2z" fill="currentColor"/></svg>`;
+
+function lagerfeuerBild() {
+  const k = "#2C2C2A";
+  const zu = `<path d="M42 54 q6 5 12 0 M64 54 q6 5 12 0" stroke="${k}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+  const mund = `<path d="M58 65 q-3 4 -6 1 M58 65 q3 4 6 1" stroke="${k}" stroke-width="1.5" fill="none" stroke-linecap="round"/>`;
+  return `<svg class="lf-bild" viewBox="0 0 210 92" aria-hidden="true">
+    <ellipse cx="100" cy="84" rx="60" ry="6" fill="#D3D1C7"/>
+    <path d="M78 82 L122 70 M78 70 L122 82" stroke="#854F0B" stroke-width="7" stroke-linecap="round"/>
+    <path d="M100 22 C112 40 122 50 116 66 C112 76 88 76 84 66 C78 50 92 44 100 22 Z" fill="#EF9F27"/>
+    <path d="M100 42 C106 52 110 58 106 66 C103 72 97 72 94 66 C90 58 96 54 100 42 Z" fill="#FAC775"/>
+    <g transform="translate(128 41) scale(.5)">${gadseKopf(zu, mund)}</g>
+    <text x="176" y="44" font-size="11" font-weight="700" fill="#85B7EB" font-family="system-ui, sans-serif">z</text>
+    <text x="184" y="33" font-size="14" font-weight="700" fill="#85B7EB" font-family="system-ui, sans-serif">z</text>
+    <text x="193" y="19" font-size="17" font-weight="700" fill="#85B7EB" font-family="system-ui, sans-serif">z</text></svg>`;
+}
+function stsKarte(k, plus) {
+  const anzahl = plus ? k.orbsPlus : k.orbs;
+  const zahl = plus ? `<span class="gruen">${anzahl}</span>` : anzahl;
+  const orb = `<span class="sts-orb">${ICON_HERZ}</span>`;
+  return `<div class="sts"><span class="sts-kosten">${k.kosten}</span>
+    <div class="sts-name${plus ? " plus" : ""}">${esc(k.name)}${plus ? "+" : ""}</div>
+    <div class="sts-bild">${orb.repeat(anzahl)}</div>
+    <span class="sts-typ">${esc(k.typ)}</span>
+    <div class="sts-text"><span>${esc(k.textVor)} ${zahl} <span class="gold">${esc(anzahl === 1 ? k.orb : k.orbMehrzahl)}</span>.${plus ? ` <span class="gruen">${esc(k.plusText)}</span>` : ""}</span></div></div>`;
+}
+function starteLagerfeuer(t) {
+  const erg = document.getElementById("lf-ergebnis");
+  const knoepfe = [...document.querySelectorAll(".lf-opt")];
+  const karte = t.schmieden.karte;
+  const inhalte = {
+    ausruhen: () => `<p class="lf-mitte">${esc(t.ausruhen.vor)}<br><strong>${esc(t.ausruhen.text)}</strong></p>`,
+    schmieden: () => `<p class="lf-mitte">${esc(t.schmieden.vor)}</p>
+      <div class="lf-schmiede" id="lf-schmiede"><button type="button" class="lf-wahl" id="lf-wahl" aria-label="Karte ${esc(karte.name)} verbessern">${stsKarte(karte, false)}</button></div>`,
+    graben: () => `<p class="lf-mitte">${esc(t.graben.vor)}</p>` + itemHtml(t.graben.item)
+  };
+  knoepfe.forEach(b => b.addEventListener("click", () => {
+    knoepfe.forEach(x => {
+      x.classList.toggle("an", x === b);
+      x.setAttribute("aria-pressed", x === b ? "true" : "false");
+    });
+    erg.innerHTML = inhalte[b.dataset.w]();
+    const wahl = document.getElementById("lf-wahl");
+    if (wahl) wahl.addEventListener("click", () => {
+      document.getElementById("lf-schmiede").innerHTML = `<div class="lf-upgrade">${stsKarte(karte, false)}
+          <span class="lf-pfeil" aria-hidden="true">→</span><div class="lf-neu">${stsKarte(karte, true)}</div></div>
+        <p class="lf-verbessert lf-neu">${esc(karte.verbessert)}</p>`;
+    });
+  }));
+}
+
+/* ===== Mini-Quiz ===== */
+function starteQuiz(t) {
+  const antworten = t.antworten;
+  const box = document.getElementById("antworten");
+  const rm = document.getElementById("rueckmeldung");
+  antworten.forEach(([a, text, richtig], i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = String.fromCharCode(65 + i) + ") " + a;
+    b.addEventListener("click", () => {
+      rm.textContent = text;
+      if (richtig) {
+        b.className = "richtig";
+        [...box.children].forEach(x => { if (x !== b) { x.className = "falsch"; x.disabled = true; } });
+      } else {
+        b.className = "falsch";
+      }
+    });
+    box.appendChild(b);
+  });
+}
+
+/* ===== Katzen-Duell ===== */
+function duellKarte(c) {
+  return `<div class="duell-karte">
+      <svg viewBox="0 6 120 82" aria-hidden="true">${katzenKopf(c.katze, c.katze === "lady" ? "wach" : "gruen", "")}</svg>
+      <p class="dname">${esc(c.name)}</p><p class="dfell">${esc(c.fell)}</p>
+      ${c.werte.map(([w, v, max = 10]) => `<div class="wert"><span>${esc(w)}</span>
+        <span class="balken"><i class="${v > max ? "drueber" : ""}" style="width:${Math.min(v, max) / max * 100}%"></i></span>
+        <span class="zahl">${v}/${max}</span></div>`).join("")}
+      <p class="faehig"><strong>Spezialfähigkeit: ${esc(c.faehig)}.</strong> ${esc(c.faehigText)}</p>
+      <p class="dflavor">„${esc(c.flavor)}“</p>
+    </div>`;
+}
+
+/* ===== Gadse-Captcha ===== */
+function starteCaptcha(t) {
+  const z = `<text x="92" y="22" font-size="15" font-weight="700" fill="#85B7EB" font-family="system-ui, sans-serif">z</text>`;
+  const karton = `<rect x="14" y="66" width="88" height="30" fill="#C9781C" stroke="#854F0B" stroke-width="2"/>
+    <path d="M14 66 l-8 -10 h30 l6 10 M102 66 l8 -10 h-30 l-6 10" fill="#E8922A" stroke="#854F0B" stroke-width="2"/>`;
+  const geschenk = `<g transform="translate(0 8)"><rect x="24" y="68" width="68" height="28" rx="2" fill="#E24B4A" stroke="#A32D2D" stroke-width="2"/>
+    <rect x="20" y="62" width="76" height="10" rx="2" fill="#E24B4A" stroke="#A32D2D" stroke-width="2"/>
+    <rect x="53" y="62" width="10" height="34" fill="#FAC775"/>
+    <path d="M58 62 q-14 -12 -16 -4 q0 6 16 4 q14 -12 16 -4 q0 6 -16 4z" fill="#FAC775" stroke="#BA7517" stroke-width="1.5"/></g>`;
+  const muetze = `<path d="M36 30 Q52 -4 74 -2 Q90 2 96 14 L86 26 Z" fill="#E24B4A"/><rect x="30" y="25" width="60" height="10" rx="5" fill="#fff" stroke="#D3D1C7"/><circle cx="97" cy="16" r="6" fill="#fff" stroke="#D3D1C7"/>`;
+  const brille = (a, b) => `<circle cx="${a}" cy="53" r="9" fill="none" stroke="#444441" stroke-width="2"/><circle cx="${b}" cy="53" r="9" fill="none" stroke="#444441" stroke-width="2"/><path d="M${a + 9} 53 h${b - a - 18}" stroke="#444441" stroke-width="2"/>`;
+  const wolle = `<path d="M70 86 q14 6 26 -2 q8 -6 14 2" stroke="#D4537E" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <circle cx="96" cy="78" r="13" fill="#F4C0D1" stroke="#D4537E" stroke-width="2"/>
+    <path d="M86 70 q10 6 20 0 M84 78 q12 6 24 0 M87 86 q9 4 18 0 M92 66 q-4 12 2 24" stroke="#D4537E" stroke-width="1.5" fill="none" stroke-linecap="round"/>`;
+  const bilder = [
+    ["lady", "wach", "", "#E6F1FB"], ["dini", "zu", z, "#FAEEDA"], ["lady", "zu", karton, "#EAF3DE"],
+    ["dini", "gruen", geschenk, "#FBEAF0"], ["lady", "wach", muetze, "#F1EFE8"], ["dini", "gruen", brille(46, 70), "#EEEDFE"],
+    ["lady", "zu", z, "#FAECE7"], ["dini", "gruen", karton, "#E1F5EE"], ["lady", "wach", wolle, "#FAEEDA"]
+  ];
+  const raster = document.getElementById("captcha-raster");
+  const rm = document.getElementById("rueckmeldung");
+  bilder.forEach(([k, a, x, farbe], i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.style.background = farbe;
+    b.setAttribute("aria-label", "Bild " + (i + 1));
+    b.setAttribute("aria-pressed", "false");
+    b.innerHTML = `<svg viewBox="-2 0 120 100" aria-hidden="true">${katzenKopf(k, a, x)}</svg>`;
+    b.addEventListener("click", () => {
+      const an = b.classList.toggle("gewaehlt");
+      b.setAttribute("aria-pressed", an ? "true" : "false");
+      rm.textContent = "";
+    });
+    raster.appendChild(b);
+  });
+  document.getElementById("captcha-ok").addEventListener("click", () => {
+    const n = raster.querySelectorAll(".gewaehlt").length;
+    rm.textContent = n === 9 ? t.ok : t.falsch;
+  });
+}
+
+/* Kopf von Lady (Glückskatze) oder Dini (schwarz-weiß) */
+function katzenKopf(katze, augen, extra) {
+  const k = "#2C2C2A";
+  if (katze === "lady") {
+    const a = augen === "zu"
+      ? `<path d="M42 54 q6 5 12 0 M64 54 q6 5 12 0" stroke="${k}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`
+      : `<ellipse cx="46" cy="53" rx="5" ry="6.5" fill="${k}"/><ellipse cx="70" cy="53" rx="5" ry="6.5" fill="${k}"/>
+         <circle cx="47.8" cy="51" r="1.6" fill="#fff"/><circle cx="71.8" cy="51" r="1.6" fill="#fff"/>`;
+    return gadseKopf(a, `<path d="M58 65 q-3 4 -6 1 M58 65 q3 4 6 1" stroke="${k}" stroke-width="1.5" fill="none" stroke-linecap="round"/>`) + (extra || "");
+  }
+  const id = "dini-kopf-" + (++kopfZaehler);
+  const a = augen === "zu"
+    ? `<path d="M42 54 q6 5 12 0 M64 54 q6 5 12 0" stroke="${k}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`
+    : `<ellipse cx="46" cy="53" rx="5" ry="6.5" fill="#97C459"/><ellipse cx="70" cy="53" rx="5" ry="6.5" fill="#97C459"/>
+       <ellipse cx="46" cy="53.5" rx="1.8" ry="5" fill="${k}"/><ellipse cx="70" cy="53.5" rx="1.8" ry="5" fill="${k}"/>
+       <circle cx="47.8" cy="51" r="1.6" fill="#fff"/><circle cx="71.8" cy="51" r="1.6" fill="#fff"/>`;
+  return `<defs><clipPath id="${id}"><ellipse cx="58" cy="56" rx="34" ry="27"/></clipPath></defs>
+    <ellipse cx="58" cy="56" rx="34" ry="27" fill="#F1EFE8"/>
+    <g clip-path="url(#${id})">
+      <path d="M18 28 H48 Q51 36 46 42 Q40 46 32 43 Q26 41 18 47 Z" fill="${k}"/>
+      <path d="M98 28 H68 Q65 36 70 42 Q76 46 84 43 Q90 41 98 47 Z" fill="${k}"/>
+    </g>
+    <ellipse cx="58" cy="56" rx="34" ry="27" fill="none" stroke="#D3D1C7" stroke-width="1.5"/>
+    ${ohren([k, k], [k, k], 0.7, 0.7)}
+    <ellipse cx="37" cy="62" rx="5" ry="3" fill="#ED93B1" opacity="0.65"/><ellipse cx="79" cy="62" rx="5" ry="3" fill="#ED93B1" opacity="0.65"/>
+    ${a}<path d="M55 59 L61 59 L58 62.5 Z" fill="#ED93B1"/>
+    <path d="M58 65 q-3 4 -6 1 M58 65 q3 4 6 1" stroke="${k}" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    <path d="M35 59 q-8 -3 -15 -1 M35 63 q-8 0 -14 4 M81 59 q8 -3 15 -1 M81 63 q8 0 14 4" stroke="#B4B2A9" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+    ${extra || ""}`;
+}
+
+/* ===== Easter Egg: Fake-Admin-Modus ===== */
+let eeTimer = [];
+function stoppeEasterEgg() { eeTimer.forEach(clearTimeout); eeTimer.forEach(clearInterval); eeTimer = []; }
+function easterEgg() {
+  stoppeEasterEgg();
+  zeigeFenster("", `
+    <div style="padding-right:40px">
+      <p class="admin" id="ee-text">Entwicklermodus aktiviert.<br>Alle Türchen werden freigeschaltet&hellip;</p>
+      <div class="balken"><i id="ee-bar"></i></div>
+      <p class="prozent" id="ee-pz">0 %</p>
+    </div>`);
+  let p = 0;
+  const bar = document.getElementById("ee-bar");
+  const pz = document.getElementById("ee-pz");
+  const lauf = setInterval(() => {
+    p = Math.min(99, p + (p < 80 ? 3 : 1));
+    bar.style.width = p + "%";
+    pz.textContent = p + " %";
+    if (p >= 99) {
+      clearInterval(lauf);
+      eeTimer.push(setTimeout(() => {
+        document.getElementById("k-inhalt").innerHTML =
+          `<p class="admin" style="font-size:16px;padding-right:40px">${esc((tuer("stern") || {}).text || "")}</p>`;
+      }, 2000));
+    }
+  }, 45);
+  eeTimer.push(lauf);
+}
+document.getElementById("stern").addEventListener("click", easterEgg);
+
+function schliesse() {
+  stoppeEasterEgg();
+  fenster.classList.remove("offen");
+  fenster.setAttribute("aria-hidden", "true");
+  zeichne();
+  if (letzterFokus) {
+    const n = letzterFokus.dataset && letzterFokus.dataset.n;
+    const neu = n && grid.querySelector(`[data-n="${n}"]`);
+    if (neu) neu.focus();
+  }
+}
+document.getElementById("zu").addEventListener("click", schliesse);
+fenster.addEventListener("click", e => { if (e.target === fenster) schliesse(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && fenster.classList.contains("offen")) schliesse(); });
+
+/* ===== Sterne im Hintergrund ===== */
+(function sterne() {
+  const sky = document.getElementById("sky");
+  let s = 7;
+  const zufall = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  for (let i = 0; i < 40; i++) {
+    const d = document.createElement("span");
+    d.className = "dot";
+    d.style.left = (zufall() * 100) + "%";
+    d.style.top = (zufall() * 100) + "%";
+    d.style.opacity = (0.2 + zufall() * 0.5).toFixed(2);
+    sky.appendChild(d);
+  }
+  const form = `<svg viewBox="0 0 24 24"><path d="M12 1 l2.6 8.4 l8.4 2.6 l-8.4 2.6 l-2.6 8.4 l-2.6 -8.4 l-8.4 -2.6 l8.4 -2.6z" fill="#FAC775"/></svg>`;
+  function funkelHimmel() {
+    sky.querySelectorAll(".funkel").forEach(f => f.remove());
+    let r = 11;
+    const z = () => (r = (r * 9301 + 49297) % 233280) / 233280;
+    const W = innerWidth, H = innerHeight;
+    const g = document.getElementById("grid").getBoundingClientRect();
+    const ei = document.getElementById("stern").getBoundingClientRect();
+    const m = document.querySelector(".mond").getBoundingClientRect();
+    const zelle = Math.max(44, Math.min(W, H) / 9);
+    const frei = (x, y, rect, rand) => x < rect.left - rand || x > rect.right + rand || y < rect.top - rand || y > rect.bottom + rand;
+    for (let y = 0; y < H; y += zelle) {
+      for (let x = 0; x < W; x += zelle) {
+        const px = x + zelle * (0.2 + z() * 0.6), py = y + zelle * (0.2 + z() * 0.6);
+        const gr = 6 + z() * 9;
+        if (z() < 0.15) continue;
+        if (!frei(px, py, g, gr + 4) || !frei(px, py, ei, 14) || !frei(px, py, m, 10)) continue;
+        if (px > W - 10 || py > H - 10) continue;
+        const f = document.createElement("span");
+        f.className = "funkel";
+        f.style.width = f.style.height = gr.toFixed(1) + "px";
+        f.style.left = (px - gr / 2).toFixed(1) + "px";
+        f.style.top = (py - gr / 2).toFixed(1) + "px";
+        f.style.setProperty("--d", (2.2 + z() * 3).toFixed(2) + "s");
+        f.style.setProperty("--v", (-z() * 4).toFixed(2) + "s");
+        f.innerHTML = form;
+        sky.appendChild(f);
+      }
+    }
+  }
+  requestAnimationFrame(funkelHimmel);
+  let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(funkelHimmel, 150); });
+})();
+
+/* ===== Testmodus ===== */
+if (TESTMODUS) {
+  const bar = document.createElement("div");
+  bar.className = "test";
+  let opts = `<option value="">Echtes Datum</option><option value="0">November</option>`;
+  for (let i = 1; i <= 24; i++) opts += `<option value="${i}">${i}. Dezember</option>`;
+  opts += `<option value="25">Nach Weihnachten</option>`;
+  bar.innerHTML = `<label for="testtag">Testmodus:</label><select id="testtag">${opts}</select><button id="reset" type="button">Zurücksetzen</button>`;
+  document.body.appendChild(bar);
+  const sel = bar.querySelector("#testtag");
+  sel.addEventListener("change", () => {
+    testTag = sel.value === "" ? null : Number(sel.value);
+    zeichne();
+  });
+  bar.querySelector("#reset").addEventListener("click", () => {
+    offen = new Set();
+    try { localStorage.removeItem(SPEICHER); } catch (e) {}
+    zeichne();
+    hinweis("Alle Türchen sind wieder zu.");
+  });
+}
+
+zeichne();
+})();
+</script>
+</body>
+</html>
